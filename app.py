@@ -1,45 +1,42 @@
-import tensorflow as tf
-from tensorflow.keras import layers, models
-import matplotlib.pyplot as plt
 import numpy as np
+from sklearn.datasets import fetch_openml
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import accuracy_score, classification_report
 
-# 1. Load the MNIST Dataset automatically
-print("🔄 Loading MNIST handwritten digit dataset...")
-mnist = tf.keras.datasets.mnist
-(X_train, y_train), (X_test, y_test) = mnist.load_data()
+# 1. Load the MNIST Dataset automatically from OpenML using liac-arff parser
+print("Loading MNIST handwritten digit dataset (70,000 images)...")
+X, y = fetch_openml('mnist_784', version=1, return_X_y=True, as_frame=False, parser='liac-arff')
 
-# 2. Normalize image pixel values from [0-255] to [0-1] for faster training
-X_train, X_test = X_train / 255.0, X_test / 255.0
+# 2. Normalize image pixel values from [0-255] to [0-1] for faster convergence
+X = X / 255.0
 
-print(f"📊 Training images shape: {X_train.shape}")
-print(f"📊 Testing images shape: {X_test.shape}")
+# 3. Split into Training and Testing sets
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# 3. Build the Artificial Neural Network (ANN) Architecture
-print("🏗️ Building the Neural Network layers...")
-model = models.Sequential([
-    # Flatten the 28x28 images into a single 784-pixel row vector
-    layers.Flatten(input_shape=(28, 28)),
-    
-    # Hidden Layer: 128 neurons utilizing the ReLU activation function
-    layers.Dense(128, activation='relu'),
-    
-    # Dropout layer to prevent overfitting by randomly turning off 20% of neurons
-    layers.Dropout(0.2),
-    
-    # Output Layer: 10 neurons corresponding to digits 0-9 (using Softmax for probabilities)
-    layers.Dense(10, activation='softmax')
-])
+print(f"Training images shape: {X_train.shape}")
+print(f"Testing images shape: {X_test.shape}")
 
-# 4. Compile the Model
-model.compile(optimizer='adam',
-              loss='sparse_categorical_crossentropy',
-              metrics=['accuracy'])
+# 4. Build the Deep Neural Network Architecture
+print("Configuring Artificial Neural Network (ANN) architecture...")
+mlp = MLPClassifier(
+    hidden_layer_sizes=(128,), 
+    activation='relu', 
+    solver='adam', 
+    max_iter=10,        
+    random_state=42,
+    verbose=True        
+)
 
 # 5. Train the Neural Network
-print("🤖 Training the model over 5 epochs...")
-history = model.fit(X_train, y_train, epochs=5, validation_data=(X_test, y_test))
+print("Training the neural network over iterations...")
+mlp.fit(X_train, y_train)
 
 # 6. Evaluate final performance on unseen images
-print("\n📈 Evaluating model on test data...")
-test_loss, test_acc = model.evaluate(X_test, y_test, verbose=2)
+print("\nEvaluating model on test data...")
+y_pred = mlp.predict(X_test)
+test_acc = accuracy_score(y_test, y_pred)
+
 print(f"\nFinal Test Accuracy: {test_acc:.4f}")
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred))
